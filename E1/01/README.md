@@ -12,10 +12,10 @@
 - SSH push 가이드: [GitHub SSH 보너스](docs/GITHUB-SSH.md)
 - 전체 원본 증거: [evidence/README.md](evidence/README.md)
 
-> 현재 CLI·Docker·Git 검증, 브라우저 주소창 캡처, GitHub SSH 인증과 실제
-> push까지 완료됐다. 제출 전 남은 필수 작업은 **VS Code GitHub 로그인 및
-> 저장소 인식 캡처** 한 가지다. 아래 [제출 전 2분 마무리](#제출-전-2분-마무리)에
-> 정확한 절차가 있다.
+> CLI·Docker·Git 검증, 브라우저 주소창 캡처, VS Code GitHub 연동,
+> GitHub SSH 인증과 실제 push까지 필수·선택 산출물을 모두 완료했다. 전체
+> 재현 절차와 증거 위치는 아래 체크리스트와
+> [증거 자료 안내](evidence/README.md)에 정리했다.
 
 ## 1. 이 미션이 실제로 확인하려는 것
 
@@ -65,7 +65,7 @@ WordPress 보너스는 2026-08-05에 구성하고 2026-08-17에 다시 점검했
 | Git | 2.50.1 (Apple Git-155) |
 | 기본 브랜치 | `main` |
 | GitHub 저장소 | `PUBLIC`, SSH 원격 `origin`의 실제 push 및 공개 경로 확인 |
-| VS Code | 앱과 `code` 명령을 현재 컴퓨터에서 찾지 못함 — 제출 전 설치·로그인 필요 |
+| VS Code | 1.133.0 (arm64), `Zero-error123` GitHub 로그인 및 `codyssey/main` 인식 |
 
 서울캠퍼스처럼 `sudo` 사용이 제한된 환경에서는 Docker Desktop 대신
 OrbStack을 실행해 Docker 엔진을 켤 수 있다. 엔진이 켜진 뒤 이 문서의
@@ -104,7 +104,7 @@ git version 2.50.1 (Apple Git-155)
 | ✅ | 바인드 마운트의 호스트 변경 전/후 반영 | [Docker 로그 § 4](evidence/logs/docker-lab.log) |
 | ✅ | 컨테이너 삭제 전/후 Docker 볼륨 데이터 유지 | [Docker 로그 § 5](evidence/logs/docker-lab.log) |
 | ✅ | Git 사용자 설정·기본 브랜치·GitHub 공개 원격 연결 | [Git/GitHub 로그](evidence/logs/git-and-github.log) |
-| ⬜ | VS Code 설치·GitHub 로그인·저장소 연동 캡처 | 제출 전 직접 추가 |
+| ✅ | VS Code 설치·GitHub 로그인·저장소 연동 캡처 | [VS Code GitHub 연동 화면](evidence/screenshots/vscode-github-connection.png) |
 | ✅ | 프로젝트 commit/push 후 GitHub의 `E1/01` 경로 공개 확인 | [SSH push 로그](evidence/logs/github-ssh-push.log) · [공개 경로](https://github.com/Zero-error123/codyssey/tree/main/E1/01) |
 | ✅ | 트러블슈팅 2건 이상 | [트러블슈팅](#11-트러블슈팅) |
 | ✅ | **[보너스]** Compose 단일 서비스 `up`, `ps`, `logs`, `down` | [Compose 보너스 로그](evidence/logs/compose-bonus.log) |
@@ -563,7 +563,7 @@ ok
 VS Code shell command `code` is not installed in PATH.
 ```
 
-`/Applications`와 Spotlight에서도 VS Code 앱을 찾지 못해, 현재 환경에서는
+초기 점검 당시 `/Applications`와 Spotlight에서도 VS Code 앱을 찾지 못해
 VS Code GitHub 로그인 GUI 증거를 만들 수 없었다.
 
 **원인 가설과 확인**
@@ -571,12 +571,14 @@ VS Code GitHub 로그인 GUI 증거를 만들 수 없었다.
 단순 PATH 문제인지 앱 미설치인지 구분하기 위해 `command -v code`, 앱
 폴더, 번들 식별자를 확인했다. 모두 결과가 없어 앱 미설치로 판단했다.
 
-**해결/대안**
+**해결과 결과**
 
-제출 전 VS Code를 설치하고 폴더를 연 뒤 Accounts 메뉴에서 GitHub에
-로그인한다. `code` 명령도 필요하다면 VS Code 명령 팔레트에서
-`Shell Command: Install 'code' command in PATH`를 실행한다. 이 작업은
-브라우저 OAuth와 사용자 확인이 필요하므로 본인이 직접 완료한다.
+VS Code 1.133.0 arm64를 설치하고 Git 루트 `codyssey`를 열었다. Accounts
+메뉴에서 `Zero-error123`으로 GitHub 브라우저 인증을 완료했으며 Source
+Control Graph에서 저장소와 `main` 브랜치를 확인했다. 공개 증거에서는
+과제와 무관한 다른 계정명을 마스킹했다.
+
+![VS Code GitHub 연동](evidence/screenshots/vscode-github-connection.png)
 
 ### 사례 4 — Docker Engine 무응답과 WordPress 500
 
@@ -916,18 +918,12 @@ curl -fsS http://localhost:8080/health
 
 ### 2. VS Code GitHub 연동 캡처
 
-1. VS Code를 설치하고 이 저장소 폴더를 연다.
-2. 왼쪽 아래 Accounts 아이콘에서 `Sign in with GitHub`를 선택하고 브라우저
-   인증을 완료한다.
-3. Source Control에서 현재 저장소와 `main` 브랜치가 인식되는지 확인한다.
-4. 로그인 상태와 저장소 연동을 알 수 있게 캡처하되 이메일·토큰·인증
-   코드는 보이지 않게 한다.
-5. 파일을 `evidence/screenshots/vscode-github-connection.png`로 저장하고
-   체크리스트를 `✅`로 바꾼다.
+VS Code Accounts 메뉴의 `Zero-error123 (GitHub)`, `codyssey` Source Control
+Graph, `main` 브랜치가 한 화면에 보이도록 캡처했다. 과제와 무관한 다른
+계정명과 상태표시줄 오류는 불투명 마스킹했으며 이메일·토큰·인증 코드는
+포함하지 않았다.
 
-```markdown
-![VS Code GitHub 연동](evidence/screenshots/vscode-github-connection.png)
-```
+![VS Code GitHub 연동 증거](evidence/screenshots/vscode-github-connection.png)
 
 ### 3. WordPress 멀티 컨테이너 보너스 캡처
 

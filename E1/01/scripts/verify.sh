@@ -28,6 +28,9 @@ required_files=(
   evidence/logs/troubleshooting-docker-engine.log
   evidence/logs/compose-bonus.log
   evidence/logs/wordpress-compose-lab.log
+  evidence/screenshots/browser-localhost-8080.png
+  evidence/screenshots/vscode-github-connection.png
+  evidence/screenshots/wordpress-localhost-8088.png
 )
 
 printf 'Checking required files...\n'

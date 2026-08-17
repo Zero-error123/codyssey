@@ -21,7 +21,7 @@
 - `screenshots/browser-localhost-8080.png`: 주소창의 `localhost:8080`과 웹
   응답 화면
 - `screenshots/vscode-github-connection.png`: VS Code의 GitHub 로그인 및
-  저장소 연동 화면 — **제출 전 추가할 유일한 미완료 증거**
+  `codyssey/main` 저장소 연동 화면. 과제와 무관한 다른 계정명은 마스킹함
 - `screenshots/wordpress-localhost-8088.png`: 주소창의 `localhost:8088`과
   WordPress 게시글 화면
 
