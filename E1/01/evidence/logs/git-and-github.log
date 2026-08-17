@@ -1,0 +1,52 @@
+Codyssey E1-01: Git and GitHub connection check
+Privacy note: email, credentials, and home path are masked.
+
+$ git --version
+git version 2.50.1 (Apple Git-155)
+
+$ git config --global init.defaultBranch main
+
+$ git config --list --show-origin | (security filter)
+file:/Library/Developer/CommandLineTools/usr/share/git-core/gitconfig	credential.helper=osxkeychain
+file:/Library/Developer/CommandLineTools/usr/share/git-core/gitconfig	init.defaultbranch=main
+file:~/.gitconfig	credential.https://github.com.helper=
+file:~/.gitconfig	credential.https://github.com.helper=!/opt/homebrew/bin/gh auth git-credential
+file:~/.gitconfig	credential.https://gist.github.com.helper=
+file:~/.gitconfig	credential.https://gist.github.com.helper=!/opt/homebrew/bin/gh auth git-credential
+file:~/.gitconfig	user.name=<redacted>
+file:~/.gitconfig	user.email=<redacted>
+file:~/.gitconfig	init.defaultbranch=main
+file:.git/config	core.repositoryformatversion=0
+file:.git/config	core.filemode=true
+file:.git/config	core.bare=false
+file:.git/config	core.logallrefupdates=true
+file:.git/config	core.ignorecase=true
+file:.git/config	core.precomposeunicode=true
+file:.git/config	remote.origin.url=https://github.com/Zero-error123/codyssey.git
+file:.git/config	remote.origin.fetch=+refs/heads/*:refs/remotes/origin/*
+file:.git/config	branch.main.remote=origin
+file:.git/config	branch.main.merge=refs/heads/main
+
+$ git branch --show-current
+main
+
+$ git remote -v
+origin	https://github.com/Zero-error123/codyssey.git (fetch)
+origin	https://github.com/Zero-error123/codyssey.git (push)
+
+$ git ls-remote --heads origin main
+32183b3c5fbe15a899e78cfa13eee53e0f4f892f	refs/heads/main
+
+$ gh auth status | (token filter)
+github.com
+  ✓ Logged in to github.com account <redacted> (keyring)
+  - Active account: true
+  - Git operations protocol: ssh
+  - Token: <redacted>
+  - Token scopes: <redacted>
+
+$ gh repo view --json nameWithOwner,url,visibility,defaultBranchRef
+{"defaultBranch":"main","repository":"Zero-error123/codyssey","url":"https://github.com/Zero-error123/codyssey","visibility":"PUBLIC"}
+
+VS Code shell command `code` is not installed in PATH.
+VS Code GitHub login must be verified in the GUI and captured manually.

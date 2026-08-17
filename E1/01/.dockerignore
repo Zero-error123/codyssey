@@ -1,0 +1,11 @@
+.git
+.gitignore
+.DS_Store
+.lab
+.env*
+evidence
+docs
+scripts
+README.md
+Makefile
+compose*.yaml

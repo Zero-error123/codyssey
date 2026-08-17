@@ -1,0 +1,24 @@
+Codyssey E1-01: controlled port-conflict troubleshooting
+
+$ docker ps --filter publish=8080
+CONTAINER ID   IMAGE                       COMMAND                  CREATED         STATUS                   PORTS                                     NAMES
+b2884f88dcb5   codyssey-workshop-web:1.0   "/docker-entrypoint.…"   2 minutes ago   Up 2 minutes (healthy)   0.0.0.0:8080->80/tcp, [::]:8080->80/tcp   codyssey-e1-web-8080
+
+$ docker run --rm --name codyssey-e1-port-conflict --label com.codyssey.project=e1-01 -p 8080:80 codyssey-workshop-web:1.0
+docker: Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint codyssey-e1-port-conflict (a98a4c2a29e2ea2f960ab8f1d776c7393832429443bbd9b0750dd69099cf1b2d): Bind for 0.0.0.0:8080 failed: port is already allocated
+
+Run 'docker run --help' for more information
+exit status: 125 (non-zero is expected because port 8080 is occupied)
+
+$ docker ps --filter publish=8080 --format "table {{.Names}}\t{{.Ports}}"
+NAMES                  PORTS
+codyssey-e1-web-8080   0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+
+$ docker run -d --name codyssey-e1-port-8086 --label com.codyssey.project=e1-01 -p 8086:80 codyssey-workshop-web:1.0
+4e131946f11147fdda0d6bc1ee0377ba75a8421019c392eb2601e25fa1d2686e
+
+$ curl -fsS http://localhost:8086/health
+ok
+
+$ docker container rm --force codyssey-e1-port-8086
+codyssey-e1-port-8086

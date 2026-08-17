@@ -1,0 +1,117 @@
+Codyssey E1-01 bonus: WordPress + MariaDB multi-container lab
+Generated at: 2026-08-05 18:14:38 KST
+Security note: values from .env.wordpress are never printed.
+
+## 1. Validate and start two services
+
+$ docker compose --env-file .env.wordpress -f compose.wordpress.yaml config --quiet
+
+$ docker compose --env-file .env.wordpress -f compose.wordpress.yaml config --services
+db
+wordpress
+
+$ docker compose --env-file .env.wordpress -f compose.wordpress.yaml down --remove-orphans
+ Container codyssey-wordpress-wordpress-1  Stopping
+ Container codyssey-wordpress-wordpress-1  Stopped
+ Container codyssey-wordpress-wordpress-1  Removing
+ Container codyssey-wordpress-wordpress-1  Removed
+ Container codyssey-wordpress-db-1  Stopping
+ Container codyssey-wordpress-db-1  Stopped
+ Container codyssey-wordpress-db-1  Removing
+ Container codyssey-wordpress-db-1  Removed
+ Network codyssey-wordpress_backend  Removing
+ Network codyssey-wordpress_backend  Removed
+
+$ docker compose --env-file .env.wordpress -f compose.wordpress.yaml up -d
+ Network codyssey-wordpress_backend  Creating
+ Network codyssey-wordpress_backend  Created
+ Container codyssey-wordpress-db-1  Creating
+ Container codyssey-wordpress-db-1  Created
+ Container codyssey-wordpress-wordpress-1  Creating
+ Container codyssey-wordpress-wordpress-1  Created
+ Container codyssey-wordpress-db-1  Starting
+ Container codyssey-wordpress-db-1  Started
+ Container codyssey-wordpress-db-1  Waiting
+ Container codyssey-wordpress-db-1  Healthy
+ Container codyssey-wordpress-wordpress-1  Starting
+ Container codyssey-wordpress-wordpress-1  Started
+
+$ docker compose --env-file .env.wordpress -f compose.wordpress.yaml ps
+NAME                             IMAGE              COMMAND                  SERVICE     CREATED          STATUS                    PORTS
+codyssey-wordpress-db-1          mariadb:11.4       "docker-entrypoint.s…"   db          12 seconds ago   Up 11 seconds (healthy)   3306/tcp
+codyssey-wordpress-wordpress-1   wordpress:apache   "docker-entrypoint.s…"   wordpress   12 seconds ago   Up 6 seconds (healthy)    127.0.0.1:8088->80/tcp
+
+## 2. Verify HTTP and service-name networking
+
+$ curl -fsSL -o /dev/null -w status=%\{http_code\}\ final_url=%\{url_effective\}\\n http://localhost:8088/
+status=200 final_url=http://localhost:8088/wp-admin/install.php
+
+$ docker compose --env-file .env.wordpress -f compose.wordpress.yaml exec -T wordpress php -r $'\n$host = gethostbyname("db");\nif ($host === "db") { fwrite(STDERR, "db DNS resolution failed\\n"); exit(1); }\necho "service name db resolves to " . $host . "\\n";\n$database = @new mysqli(getenv("WORDPRESS_DB_HOST"), getenv("WORDPRESS_DB_USER"), getenv("WORDPRESS_DB_PASSWORD"), getenv("WORDPRESS_DB_NAME"));\nif ($database->connect_errno) { fwrite(STDERR, "database connection failed\\n"); exit(1); }\n$row = $database->query("SELECT 1 AS ok")->fetch_assoc();\necho "wordpress -> db query result: " . $row["ok"] . "\\n";\n'
+service name db resolves to 172.23.0.2
+wordpress -> db query result: 1
+
+## 3. Write a database marker before replacing containers
+
+$ docker compose --env-file .env.wordpress -f compose.wordpress.yaml exec -T db sh -lc mariadb\ --user=\"\$MARIADB_USER\"\ --password=\"\$MARIADB_PASSWORD\"\ \"\$MARIADB_DATABASE\"\ --execute=\"CREATE\ TABLE\ IF\ NOT\ EXISTS\ codyssey_proof\ \(id\ INT\ PRIMARY\ KEY\,\ note\ VARCHAR\(100\)\)\;\ INSERT\ INTO\ codyssey_proof\ VALUES\ \(1\,\ \'survives\ compose\ down\'\)\ ON\ DUPLICATE\ KEY\ UPDATE\ note=VALUES\(note\)\;\ SELECT\ id\,\ note\ FROM\ codyssey_proof\;\"
+id	note
+1	survives compose down
+
+## 4. Remove containers, preserve volumes, and recreate
+
+$ docker compose --env-file .env.wordpress -f compose.wordpress.yaml down
+ Container codyssey-wordpress-wordpress-1  Stopping
+ Container codyssey-wordpress-wordpress-1  Stopped
+ Container codyssey-wordpress-wordpress-1  Removing
+ Container codyssey-wordpress-wordpress-1  Removed
+ Container codyssey-wordpress-db-1  Stopping
+ Container codyssey-wordpress-db-1  Stopped
+ Container codyssey-wordpress-db-1  Removing
+ Container codyssey-wordpress-db-1  Removed
+ Network codyssey-wordpress_backend  Removing
+ Network codyssey-wordpress_backend  Removed
+
+$ docker compose --env-file .env.wordpress -f compose.wordpress.yaml up -d
+ Network codyssey-wordpress_backend  Creating
+ Network codyssey-wordpress_backend  Created
+ Container codyssey-wordpress-db-1  Creating
+ Container codyssey-wordpress-db-1  Created
+ Container codyssey-wordpress-wordpress-1  Creating
+ Container codyssey-wordpress-wordpress-1  Created
+ Container codyssey-wordpress-db-1  Starting
+ Container codyssey-wordpress-db-1  Started
+ Container codyssey-wordpress-db-1  Waiting
+ Container codyssey-wordpress-db-1  Healthy
+ Container codyssey-wordpress-wordpress-1  Starting
+ Container codyssey-wordpress-wordpress-1  Started
+
+## 5. Read the same marker after replacement
+
+$ docker compose --env-file .env.wordpress -f compose.wordpress.yaml exec -T db sh -lc mariadb\ --user=\"\$MARIADB_USER\"\ --password=\"\$MARIADB_PASSWORD\"\ \"\$MARIADB_DATABASE\"\ --execute=\"SELECT\ id\,\ note\ FROM\ codyssey_proof\;\"
+id	note
+1	survives compose down
+
+$ docker compose --env-file .env.wordpress -f compose.wordpress.yaml ps
+NAME                             IMAGE              COMMAND                  SERVICE     CREATED          STATUS                    PORTS
+codyssey-wordpress-db-1          mariadb:11.4       "docker-entrypoint.s…"   db          13 seconds ago   Up 11 seconds (healthy)   3306/tcp
+codyssey-wordpress-wordpress-1   wordpress:apache   "docker-entrypoint.s…"   wordpress   13 seconds ago   Up 6 seconds (healthy)    127.0.0.1:8088->80/tcp
+
+$ docker compose --env-file .env.wordpress -f compose.wordpress.yaml logs --tail=12 wordpress db
+wordpress-1  | AH00558: apache2: Could not reliably determine the server's fully qualified domain name, using 172.23.0.3. Set the 'ServerName' directive globally to suppress this message
+wordpress-1  | AH00558: apache2: Could not reliably determine the server's fully qualified domain name, using 172.23.0.3. Set the 'ServerName' directive globally to suppress this message
+wordpress-1  | [Wed Aug 05 09:15:03.089972 2026] [mpm_prefork:notice] [pid 1:tid 1] AH00163: Apache/2.4.68 (Debian) PHP/8.3.33 configured -- resuming normal operations
+wordpress-1  | [Wed Aug 05 09:15:03.090014 2026] [core:notice] [pid 1:tid 1] AH00094: Command line: 'apache2 -D FOREGROUND'
+db-1         | 2026-08-05  9:14:57 0 [Note] InnoDB: Setting file './ibtmp1' size to 12.000MiB. Physically writing the file full; Please wait ...
+db-1         | 2026-08-05  9:14:57 0 [Note] InnoDB: File './ibtmp1' size is now 12.000MiB.
+db-1         | 2026-08-05  9:14:57 0 [Note] InnoDB: log sequence number 48123; transaction id 22
+db-1         | 2026-08-05  9:14:57 0 [Note] Plugin 'FEEDBACK' is disabled.
+db-1         | 2026-08-05  9:14:57 0 [Note] Plugin 'wsrep-provider' is disabled.
+db-1         | 2026-08-05  9:14:57 0 [Note] InnoDB: Loading buffer pool(s) from /var/lib/mysql/ib_buffer_pool
+db-1         | 2026-08-05  9:14:57 0 [Note] InnoDB: Buffer pool(s) load completed at 260805  9:14:57
+db-1         | 2026-08-05  9:14:58 0 [Note] Server socket created on IP: '0.0.0.0', port: '3306'.
+db-1         | 2026-08-05  9:14:58 0 [Note] Server socket created on IP: '::', port: '3306'.
+db-1         | 2026-08-05  9:14:58 0 [Note] mariadbd: Event Scheduler: Loaded 0 events
+db-1         | 2026-08-05  9:14:58 0 [Note] mariadbd: ready for connections.
+db-1         | Version: '11.4.12-MariaDB-ubu2404'  socket: '/run/mysqld/mysqld.sock'  port: 3306  mariadb.org binary distribution
+
+WordPress remains running at http://localhost:8088 for browser setup.
+Use `make wp-down` to stop it without deleting data.

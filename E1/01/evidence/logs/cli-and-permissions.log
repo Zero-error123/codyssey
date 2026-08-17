@@ -1,0 +1,81 @@
+Codyssey E1-01: terminal and permission lab
+Privacy note: the home path and local OS user are masked in this log.
+
+$ pwd
+~/dev/codyssey/E1/01
+
+$ ls -la
+total 32
+drwxr-xr-x@ 12 <local-user>  staff  384 Jul 28 18:23 .
+drwxr-xr-x@  6 <local-user>  staff  192 Jul 28 12:30 ..
+-rw-r--r--@  1 <local-user>  staff   77 Jul 28 18:23 .dockerignore
+-rw-r--r--@  1 <local-user>  staff   40 Jul 28 18:23 .gitignore
+drwxr-xr-x@  3 <local-user>  staff   96 Jul 28 18:23 .lab
+-rw-r--r--@  1 <local-user>  staff  512 Jul 28 18:23 Dockerfile
+-rw-r--r--@  1 <local-user>  staff  292 Jul 28 18:23 compose.yaml
+drwxr-xr-x@  3 <local-user>  staff   96 Jul 28 18:23 docs
+drwxr-xr-x@  5 <local-user>  staff  160 Jul 28 18:23 evidence
+drwxr-xr-x@  3 <local-user>  staff   96 Jul 28 18:23 nginx
+drwxr-xr-x@  5 <local-user>  staff  160 Jul 28 18:23 scripts
+drwxr-xr-x@  4 <local-user>  staff  128 Jul 28 18:23 site
+
+$ cd .lab/cli
+$ pwd
+~/dev/codyssey/E1/01/.lab/cli
+
+$ mkdir -p source/archive
+
+$ printf 'terminal practice
+' > source/original.txt
+
+$ cp source/original.txt source/copied.txt
+
+$ mv source/copied.txt source/renamed.txt
+
+$ touch source/empty.txt
+
+$ cat source/original.txt
+terminal practice
+
+$ ls -la source
+total 16
+drwxr-xr-x@ 6 <local-user>  staff  192 Jul 28 18:23 .
+drwxr-xr-x@ 3 <local-user>  staff   96 Jul 28 18:23 ..
+drwxr-xr-x@ 2 <local-user>  staff   64 Jul 28 18:23 archive
+-rw-r--r--@ 1 <local-user>  staff    0 Jul 28 18:23 empty.txt
+-rw-r--r--@ 1 <local-user>  staff   18 Jul 28 18:23 original.txt
+-rw-r--r--@ 1 <local-user>  staff   18 Jul 28 18:23 renamed.txt
+
+$ rm source/empty.txt
+
+$ mkdir delete-me
+
+$ rmdir delete-me
+
+# File permission: 600 (rw-------) -> 644 (rw-r--r--)
+
+$ chmod 600 source/original.txt
+
+$ stat -f %Sp\ %OLp\ %N source/original.txt
+-rw------- 600 source/original.txt
+
+$ chmod 644 source/original.txt
+
+$ stat -f %Sp\ %OLp\ %N source/original.txt
+-rw-r--r-- 644 source/original.txt
+
+# Directory permission: 700 (rwx------) -> 755 (rwxr-xr-x)
+
+$ chmod 700 source/archive
+
+$ stat -f %Sp\ %OLp\ %N source/archive
+drwx------ 700 source/archive
+
+$ chmod 755 source/archive
+
+$ stat -f %Sp\ %OLp\ %N source/archive
+drwxr-xr-x 755 source/archive
+
+$ cd ../..
+$ rm -rf .lab/cli
+Temporary lab directory removed safely.

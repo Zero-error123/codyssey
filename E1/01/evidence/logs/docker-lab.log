@@ -1,0 +1,273 @@
+Codyssey E1-01: Docker operation and verification lab
+Generated at: 2026-07-28 18:29:31 KST
+
+$ docker --version
+Docker version 29.6.2, build dfc4efb1e2
+
+$ docker info --format Server=\{\{.ServerVersion\}\}\ Driver=\{\{.Driver\}\}\ OS=\{\{.OperatingSystem\}\}\ CPUs=\{\{.NCPU\}\}
+Server=28.5.1 Driver=overlayfs OS=Docker Desktop CPUs=10
+
+# Remove only containers created by a previous run of this project.
+
+$ docker rm -f 994d0fbe9914
+994d0fbe9914
+
+## 1. Image download and hello-world
+
+$ docker pull hello-world
+Using default tag: latest
+latest: Pulling from library/hello-world
+Digest: sha256:c3cbe1cc1aa588a64951ac6286e0df7b27fe2e6324b1001c619bb358770c0178
+Status: Image is up to date for hello-world:latest
+docker.io/library/hello-world:latest
+
+$ docker images hello-world
+IMAGE                ID             DISK USAGE   CONTENT SIZE   EXTRA
+hello-world:latest   c3cbe1cc1aa5       17.1kB         4.77kB
+
+$ docker run --name codyssey-e1-hello --label com.codyssey.project=e1-01 hello-world
+
+Hello from Docker!
+This message shows that your installation appears to be working correctly.
+
+To generate this message, Docker took the following steps:
+ 1. The Docker client contacted the Docker daemon.
+ 2. The Docker daemon pulled the "hello-world" image from the Docker Hub.
+    (arm64v8)
+ 3. The Docker daemon created a new container from that image which runs the
+    executable that produces the output you are currently reading.
+ 4. The Docker daemon streamed that output to the Docker client, which sent it
+    to your terminal.
+
+To try something more ambitious, you can run an Ubuntu container with:
+ $ docker run -it ubuntu bash
+
+Share images, automate workflows, and more with a free Docker ID:
+ https://hub.docker.com/
+
+For more examples and ideas, visit:
+ https://docs.docker.com/get-started/
+
+
+$ docker ps -a --filter name=codyssey-e1-hello
+CONTAINER ID   IMAGE         COMMAND    CREATED        STATUS                              PORTS     NAMES
+905ae698391e   hello-world   "/hello"   1 second ago   Exited (0) Less than a second ago             codyssey-e1-hello
+
+$ docker rm codyssey-e1-hello
+codyssey-e1-hello
+
+## 2. Ubuntu foreground container and long-running container
+
+$ docker pull ubuntu:24.04
+24.04: Pulling from library/ubuntu
+Digest: sha256:4fbb8e6a8395de5a7550b33509421a2bafbc0aab6c06ba2cef9ebffbc7092d90
+Status: Image is up to date for ubuntu:24.04
+docker.io/library/ubuntu:24.04
+
+$ docker run --name codyssey-e1-ubuntu-once --label com.codyssey.project=e1-01 ubuntu:24.04 sh -lc echo\ \"inside\ ubuntu\"\;\ pwd\;\ ls\ -1\ /\ \|\ head\ -n\ 6
+inside ubuntu
+/
+bin
+boot
+dev
+etc
+home
+lib
+
+$ docker ps -a --filter name=codyssey-e1-ubuntu-once
+CONTAINER ID   IMAGE          COMMAND                   CREATED                  STATUS                              PORTS     NAMES
+c23b30a56b26   ubuntu:24.04   "sh -lc 'echo \"insid…"   Less than a second ago   Exited (0) Less than a second ago             codyssey-e1-ubuntu-once
+
+$ docker logs codyssey-e1-ubuntu-once
+inside ubuntu
+/
+bin
+boot
+dev
+etc
+home
+lib
+
+$ docker rm codyssey-e1-ubuntu-once
+codyssey-e1-ubuntu-once
+
+$ docker run -d --name codyssey-e1-ubuntu-daemon --label com.codyssey.project=e1-01 ubuntu:24.04 sleep infinity
+969d7d335d06a5acd4d0684c9f8df2a4a0d690a8a422a83145cc23826bf40709
+
+$ docker exec codyssey-e1-ubuntu-daemon sh -lc echo\ \"docker\ exec\ starts\ an\ extra\ process\"\;\ ps\ -o\ pid\,comm
+docker exec starts an extra process
+  PID COMMAND
+    1 sleep
+    6 sh
+   15 ps
+
+$ docker ps --filter name=codyssey-e1-ubuntu-daemon
+CONTAINER ID   IMAGE          COMMAND            CREATED        STATUS                  PORTS     NAMES
+969d7d335d06   ubuntu:24.04   "sleep infinity"   1 second ago   Up Less than a second             codyssey-e1-ubuntu-daemon
+
+$ docker stop codyssey-e1-ubuntu-daemon
+codyssey-e1-ubuntu-daemon
+
+$ docker ps -a --filter name=codyssey-e1-ubuntu-daemon
+CONTAINER ID   IMAGE          COMMAND            CREATED         STATUS                                PORTS     NAMES
+969d7d335d06   ubuntu:24.04   "sleep infinity"   2 seconds ago   Exited (137) Less than a second ago             codyssey-e1-ubuntu-daemon
+
+$ docker start codyssey-e1-ubuntu-daemon
+codyssey-e1-ubuntu-daemon
+
+$ docker exec codyssey-e1-ubuntu-daemon sh -lc echo\ \"main\ process\ is\ still\ alive:\ \$\(cat\ /proc/1/comm\)\"
+main process is still alive: sleep
+
+$ docker rm -f codyssey-e1-ubuntu-daemon
+codyssey-e1-ubuntu-daemon
+
+## 3. Custom image build and two port mappings
+
+$ docker build -t codyssey-workshop-web:1.0 .
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 551B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/nginx:alpine
+#2 DONE 0.8s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 117B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 159B done
+#4 DONE 0.0s
+
+#5 [1/3] FROM docker.io/library/nginx:alpine@sha256:4a73073bd557c65b759505da037898b61f1be6cbcc3c2c3aeac22d2a470c1752
+#5 resolve docker.io/library/nginx:alpine@sha256:4a73073bd557c65b759505da037898b61f1be6cbcc3c2c3aeac22d2a470c1752 done
+#5 DONE 0.0s
+
+#6 [2/3] COPY nginx/default.conf /etc/nginx/conf.d/default.conf
+#6 CACHED
+
+#7 [3/3] COPY site/ /usr/share/nginx/html/
+#7 CACHED
+
+#8 exporting to image
+#8 exporting layers done
+#8 exporting manifest sha256:c8a090145a6f4cd749d4f91c8f564f6ad9d949ad5572e5a2080e35d896386302 done
+#8 exporting config sha256:65858135e2871b3c14f408b1d3a1707703242f2ebb376d97e9aa49d47e5985b2 done
+#8 exporting attestation manifest sha256:c653885712452840a3d7f26418e94f22d99b2c126e324ec58023e660c5dda9b3 done
+#8 exporting manifest list sha256:a2d3fdc76d18ba6a6f0cafbda7490c74d673faba14bec4624c535983f6423096 done
+#8 naming to docker.io/library/codyssey-workshop-web:1.0 done
+#8 unpacking to docker.io/library/codyssey-workshop-web:1.0 done
+#8 DONE 0.0s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/3xl86h3qrd5fy32gg0oxu8fss
+
+$ docker images codyssey-workshop-web:1.0
+IMAGE                       ID             DISK USAGE   CONTENT SIZE   EXTRA
+codyssey-workshop-web:1.0   a2d3fdc76d18         92MB           26MB
+
+$ docker run -d --name codyssey-e1-web-8080 --label com.codyssey.project=e1-01 -p 8080:80 codyssey-workshop-web:1.0
+b2884f88dcb5537ddb7adce7e5c99942eb3f598efd575cd73abced5c6fd3e9e9
+
+$ docker inspect --format health=\{\{.State.Health.Status\}\}\ image=\{\{.Config.Image\}\} codyssey-e1-web-8080
+health=healthy image=codyssey-workshop-web:1.0
+
+$ curl -fsS http://localhost:8080/health
+ok
+
+$ curl -fsS http://localhost:8080 | grep -o '<title>[^<]*</title>'
+<title>Developer Workshop · Codyssey</title>
+
+$ docker run -d --name codyssey-e1-web-8081 --label com.codyssey.project=e1-01 -p 8081:80 codyssey-workshop-web:1.0
+76c171a3bc91a93c9d85e7406da01566ece36a8f0c03701541fdafe0e84c263d
+
+$ curl -fsS http://localhost:8081/health
+ok
+
+$ docker ps --filter label=com.codyssey.project=e1-01
+CONTAINER ID   IMAGE                       COMMAND                  CREATED          STATUS                    PORTS                                     NAMES
+76c171a3bc91   codyssey-workshop-web:1.0   "/docker-entrypoint.…"   5 seconds ago    Up 5 seconds (healthy)    0.0.0.0:8081->80/tcp, [::]:8081->80/tcp   codyssey-e1-web-8081
+b2884f88dcb5   codyssey-workshop-web:1.0   "/docker-entrypoint.…"   11 seconds ago   Up 10 seconds (healthy)   0.0.0.0:8080->80/tcp, [::]:8080->80/tcp   codyssey-e1-web-8080
+
+$ docker logs --tail 10 codyssey-e1-web-8080
+2026/07/28 09:29:39 [notice] 1#1: start worker process 30
+2026/07/28 09:29:39 [notice] 1#1: start worker process 31
+2026/07/28 09:29:39 [notice] 1#1: start worker process 32
+2026/07/28 09:29:39 [notice] 1#1: start worker process 33
+2026/07/28 09:29:39 [notice] 1#1: start worker process 34
+2026/07/28 09:29:39 [notice] 1#1: start worker process 35
+2026/07/28 09:29:39 [notice] 1#1: start worker process 36
+2026/07/28 09:29:39 [notice] 1#1: start worker process 37
+2026/07/28 09:29:39 [notice] 1#1: start worker process 38
+192.168.65.1 - - [28/Jul/2026:09:29:44 +0000] "GET / HTTP/1.1" 200 3933 "-" "curl/8.7.1" "-"
+
+$ docker stats --no-stream codyssey-e1-web-8080 codyssey-e1-web-8081
+CONTAINER ID   NAME                   CPU %     MEM USAGE / LIMIT     MEM %     NET I/O          BLOCK I/O     PIDS
+b2884f88dcb5   codyssey-e1-web-8080   0.00%     8.852MiB / 7.654GiB   0.11%     2.13kB / 5.3kB   0B / 8.19kB   11
+76c171a3bc91   codyssey-e1-web-8081   0.00%     8.762MiB / 7.654GiB   0.11%     1.44kB / 702B    0B / 4.1kB    11
+
+$ docker stop codyssey-e1-web-8081
+codyssey-e1-web-8081
+
+$ docker rm codyssey-e1-web-8081
+codyssey-e1-web-8081
+
+## 4. Bind mount: a host file change is visible immediately
+
+$ docker run -d --name codyssey-e1-bind --label com.codyssey.project=e1-01 -p 8085:80 -v "$(pwd)/.lab/bind-site:/usr/share/nginx/html:ro" codyssey-workshop-web:1.0
+a1b9121aca3e890dcdd1a72972f112614b616a44d71938e4c36f1e7dcd6b5f20
+
+$ curl -fsS http://localhost:8085 | grep -o '<h1>[^<]*</h1>'
+<h1>BEFORE: host version 1</h1>
+
+$ printf '...AFTER!: host version 2...' > .lab/bind-site/index.html
+$ sleep 1  # wait for Docker Desktop bind-mount propagation
+
+$ curl -fsS http://localhost:8085 | grep -o '<h1>[^<]*</h1>'
+<h1>AFTER!: host version 2</h1>
+
+$ docker rm -f codyssey-e1-bind
+codyssey-e1-bind
+
+## 5. Named volume: data survives container replacement
+
+$ docker volume create --label com.codyssey.project=e1-01 codyssey-e1-data
+codyssey-e1-data
+
+$ docker volume inspect codyssey-e1-data --format volume=\{\{.Name\}\}\ label=\{\{index\ .Labels\ \"com.codyssey.project\"\}\}
+volume=codyssey-e1-data label=e1-01
+
+$ docker run -d --name codyssey-e1-volume-before --label com.codyssey.project=e1-01 -v codyssey-e1-data:/data ubuntu:24.04 sleep infinity
+81d67d990b97daa1142df84b20c59bb108eeddc73564ef2af7424be26af33284
+
+$ docker exec codyssey-e1-volume-before sh -lc printf\ \"persistent\ workshop\ data\\n\"\ \>\ /data/proof.txt\ \&\&\ cat\ /data/proof.txt
+persistent workshop data
+
+$ docker rm -f codyssey-e1-volume-before
+codyssey-e1-volume-before
+
+$ docker run -d --name codyssey-e1-volume-after --label com.codyssey.project=e1-01 -v codyssey-e1-data:/data ubuntu:24.04 sleep infinity
+e24f7de25f6008f244d187ea9a5c50d9466b8f73b7a62fa9efc763f2f253a43c
+
+$ docker exec codyssey-e1-volume-after cat /data/proof.txt
+persistent workshop data
+
+$ docker volume inspect codyssey-e1-data --format name=\{\{.Name\}\}\ mountpoint=\{\{.Mountpoint\}\}\ labels=\{\{json\ .Labels\}\}
+name=codyssey-e1-data mountpoint=/var/lib/docker/volumes/codyssey-e1-data/_data labels={"com.codyssey.project":"e1-01"}
+
+$ docker rm -f codyssey-e1-volume-after
+codyssey-e1-volume-after
+
+## 6. Final operation status
+
+$ docker ps --filter label=com.codyssey.project=e1-01
+CONTAINER ID   IMAGE                       COMMAND                  CREATED          STATUS                    PORTS                                     NAMES
+b2884f88dcb5   codyssey-workshop-web:1.0   "/docker-entrypoint.…"   20 seconds ago   Up 19 seconds (healthy)   0.0.0.0:8080->80/tcp, [::]:8080->80/tcp   codyssey-e1-web-8080
+
+$ docker ps -a --filter label=com.codyssey.project=e1-01
+CONTAINER ID   IMAGE                       COMMAND                  CREATED          STATUS                    PORTS                                     NAMES
+b2884f88dcb5   codyssey-workshop-web:1.0   "/docker-entrypoint.…"   20 seconds ago   Up 19 seconds (healthy)   0.0.0.0:8080->80/tcp, [::]:8080->80/tcp   codyssey-e1-web-8080
+
+The web evidence container remains running at http://localhost:8080.
+The named volume codyssey-e1-data remains available for inspection.

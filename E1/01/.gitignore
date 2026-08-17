@@ -1,0 +1,8 @@
+.DS_Store
+.lab/
+.playwright-mcp/
+.env
+.env.wordpress
+*.key
+*.pem
+*.p12

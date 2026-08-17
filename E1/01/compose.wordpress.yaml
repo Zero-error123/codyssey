@@ -1,0 +1,76 @@
+name: codyssey-wordpress
+
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: "${WP_DB_NAME:?Run make wp-env first}"
+      MARIADB_USER: "${WP_DB_USER:?Run make wp-env first}"
+      MARIADB_PASSWORD: "${WP_DB_PASSWORD:?Run make wp-env first}"
+      MARIADB_ROOT_PASSWORD: "${WP_DB_ROOT_PASSWORD:?Run make wp-env first}"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      - backend
+    labels:
+      com.codyssey.project: "e1-01-wordpress"
+      com.codyssey.stack: "wordpress"
+      com.codyssey.role: "database"
+    restart: unless-stopped
+
+  wordpress:
+    image: wordpress:apache
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      WORDPRESS_DB_HOST: "db:3306"
+      WORDPRESS_DB_NAME: "${WP_DB_NAME:?Run make wp-env first}"
+      WORDPRESS_DB_USER: "${WP_DB_USER:?Run make wp-env first}"
+      WORDPRESS_DB_PASSWORD: "${WP_DB_PASSWORD:?Run make wp-env first}"
+    ports:
+      - "127.0.0.1:${WP_PORT:-8088}:80"
+    volumes:
+      - wordpress_data:/var/www/html
+    healthcheck:
+      test:
+        - CMD
+        - php
+        - -r
+        - "$$socket = @fsockopen('127.0.0.1', 80); exit($$socket ? 0 : 1);"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    networks:
+      - backend
+    labels:
+      com.codyssey.project: "e1-01-wordpress"
+      com.codyssey.stack: "wordpress"
+      com.codyssey.role: "web"
+    restart: unless-stopped
+
+networks:
+  backend:
+    driver: bridge
+    labels:
+      com.codyssey.project: "e1-01-wordpress"
+      com.codyssey.stack: "wordpress"
+
+volumes:
+  db_data:
+    labels:
+      com.codyssey.project: "e1-01-wordpress"
+      com.codyssey.stack: "wordpress"
+      com.codyssey.role: "database-data"
+  wordpress_data:
+    labels:
+      com.codyssey.project: "e1-01-wordpress"
+      com.codyssey.stack: "wordpress"
+      com.codyssey.role: "wordpress-files"

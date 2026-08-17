@@ -1,0 +1,12 @@
+services:
+  web:
+    build:
+      context: .
+    image: codyssey-workshop-web:1.0
+    container_name: codyssey-workshop-compose
+    ports:
+      - "${HOST_PORT:-8082}:80"
+    labels:
+      com.codyssey.project: "e1-01"
+      com.codyssey.purpose: "compose-bonus"
+    restart: unless-stopped
