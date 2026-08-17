@@ -23,7 +23,9 @@ required_files=(
   evidence/logs/cli-and-permissions.log
   evidence/logs/docker-lab.log
   evidence/logs/git-and-github.log
+  evidence/logs/github-ssh-push.log
   evidence/logs/troubleshooting-port-conflict.log
+  evidence/logs/troubleshooting-docker-engine.log
   evidence/logs/compose-bonus.log
   evidence/logs/wordpress-compose-lab.log
 )

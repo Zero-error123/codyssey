@@ -51,7 +51,8 @@ Git으로 기록 · GitHub로 공유
 
 ## 2. 실행 환경
 
-기본 실습은 2026-07-28, WordPress 보너스는 2026-08-05에 실제 점검했다.
+기본 실습은 2026-07-28에 처음 수행했고 2026-08-17에 전체 재검증했다.
+WordPress 보너스는 2026-08-05에 구성하고 2026-08-17에 다시 점검했다.
 
 | 항목 | 실제 환경 |
 |---|---|
@@ -69,6 +70,8 @@ Git으로 기록 · GitHub로 공유
 서울캠퍼스처럼 `sudo` 사용이 제한된 환경에서는 Docker Desktop 대신
 OrbStack을 실행해 Docker 엔진을 켤 수 있다. 엔진이 켜진 뒤 이 문서의
 `docker build`, `docker run`, `docker ps` 같은 CLI 명령은 동일하다.
+현재 Mac에서는 OrbStack 앱·`orb` 명령·OrbStack Docker context가 모두
+발견되지 않았고, 활성 context는 Docker Desktop의 `desktop-linux`다.
 
 환경 점검 원본은
 [docker-lab.log](evidence/logs/docker-lab.log)와
@@ -575,6 +578,44 @@ VS Code GitHub 로그인 GUI 증거를 만들 수 없었다.
 `Shell Command: Install 'code' command in PATH`를 실행한다. 이 작업은
 브라우저 OAuth와 사용자 확인이 필요하므로 본인이 직접 완료한다.
 
+### 사례 4 — Docker Engine 무응답과 WordPress 500
+
+**문제**
+
+2026-08-17 재검증에서 `docker info`, `docker ps`, `docker logs`가 응답하지
+않았고 WordPress는 `Database Error`와 HTTP 500을 반환했다. 정적 Nginx의
+8080 응답은 잠시 유지됐지만 Docker Engine API는 사용할 수 없었다.
+
+**원인 가설과 확인**
+
+WordPress 설정 문제와 Docker Engine 교착을 구분하기 위해 Docker Desktop
+Unix socket에 직접 `_ping`을 보냈다. 5초 동안 응답이 없었고 backend
+로그에서 디스크 공간 부족 기록을 확인했다.
+
+```console
+$ curl --max-time 5 --unix-socket ~/.docker/run/docker.sock \
+    http://localhost/_ping
+curl: (28) Operation timed out after 5003 milliseconds with 0 bytes received
+
+$ tail .../com.docker.backend.log
+Failed to write to log file ...: no space left on device
+```
+
+**해결과 재검증**
+
+실행 중인 다른 컨테이너의 중단 가능성을 먼저 확인하고 승인받은 뒤 Docker
+Desktop을 재시작했다. 정상 종료도 backend를 기다리며 멈춰 Docker 앱 소유
+프로세스만 종료하고 앱을 다시 실행했다. 이미지·볼륨을 지우는 `prune`은
+사용하지 않았다.
+
+재시작 뒤 Dockerfile 빌드, hello-world, Ubuntu, 8080/8081, 바인드 마운트,
+볼륨 영속성을 모두 다시 수행했다. WordPress도 HTTP 200, `db` DNS 해석,
+SQL `SELECT 1`까지 회복했고 마지막 `make verify`가 통과했다.
+
+전체 핵심 출력은
+[Docker Engine 복구 로그](evidence/logs/troubleshooting-docker-engine.log)에
+있다.
+
 ## 12. Git과 GitHub
 
 Git은 로컬 파일의 변경 이력·브랜치·커밋을 관리하는 프로그램이고,
@@ -591,27 +632,30 @@ $ git config --list --show-origin
 ... user.name=<redacted>
 ... user.email=<redacted>
 ... init.defaultbranch=main
-... remote.origin.url=https://github.com/Zero-error123/codyssey.git
+... remote.origin.url=git@github-zero-error:Zero-error123/codyssey.git
 
 $ git branch --show-current
 main
 
-$ git ls-remote --heads origin main
-32183b3c5fbe15a899e78cfa13eee53e0f4f892f  refs/heads/main
+$ git ls-remote origin refs/heads/main
+4109ba08b7a00ee19df1f10e8b5dd4d6c064935d  refs/heads/main
 
 $ gh repo view --json nameWithOwner,url,visibility,defaultBranchRef
 {"defaultBranch":"main","repository":"Zero-error123/codyssey",
  "url":"https://github.com/Zero-error123/codyssey","visibility":"PUBLIC"}
 ```
 
-GitHub CLI의 로그인과 원격 읽기는 확인했지만, 이 작업에서는 사용자
-승인 없이 커밋과 push를 수행하지 않았다. 제출할 변경을 직접 확인한 후:
+초기 GitHub CLI 계정에는 쓰기 권한이 없어서 403이 발생했다. 이후
+`Zero-error123` 전용 SSH 키와 호스트 별칭을 설정하고 실제 `main` push와
+공개 경로를 확인했다. 전체 결과는
+[SSH push 로그](evidence/logs/github-ssh-push.log)에 있다. 이후 변경은 Git
+루트에서 다른 과제 폴더가 섞이지 않도록 다음처럼 범위를 제한한다.
 
 ```bash
 git status
-git add .
+git add E1/01
 git diff --cached
-git commit -m "feat: complete developer workstation mission"
+git commit -m "docs(e1-01): update submission evidence"
 git push origin main
 ```
 

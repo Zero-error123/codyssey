@@ -1,0 +1,76 @@
+# Docker Engine 무응답 복구 및 재검증
+# 실행일: 2026-08-17
+# 이미지, 볼륨, 컨테이너 데이터는 삭제하지 않았다.
+
+## 1. 증상
+
+$ docker context show
+desktop-linux
+
+$ curl --max-time 5 --unix-socket ~/.docker/run/docker.sock \
+    http://localhost/_ping
+curl: (28) Operation timed out after 5003 milliseconds with 0 bytes received
+exit status: 28
+
+$ curl -o /dev/null -w '%{http_code}' http://localhost:8080/
+200
+
+$ curl -o /dev/null -w '%{http_code}' http://localhost:8088/
+500
+
+WordPress response title: Database Error
+
+## 2. 원인 확인
+
+$ df -h <data-volume>
+Filesystem        Size   Used  Avail Capacity
+<data-volume>     460Gi  407Gi  12Gi  98%
+
+$ tail <HOME>/Library/Containers/com.docker.docker/Data/log/host/com.docker.backend.log
+Failed to write to log file init: ... no space left on device
+
+OrbStack 점검 결과:
+- /Applications/OrbStack.app: 없음
+- orb 명령: 없음
+- OrbStack Docker context: 없음
+- 활성 엔진: Docker Desktop, context desktop-linux
+
+## 3. 복구
+
+실행 중인 다른 컨테이너의 중단 가능성을 확인하고 사용자 승인을 받은 뒤
+Docker Desktop 재시작을 시도했다. 정상 종료와 공식 stop 명령이 교착된
+backend를 기다리며 끝나지 않아 Docker.app 소유 프로세스만 종료하고 앱을
+다시 실행했다. docker system prune 및 볼륨 삭제는 실행하지 않았다.
+
+$ curl --max-time 2 --unix-socket ~/.docker/run/docker.sock \
+    http://localhost/_ping
+OK
+
+$ docker info --format 'Name={{.Name}} Server={{.ServerVersion}} OS={{.OperatingSystem}} Driver={{.Driver}}'
+Name=docker-desktop Server=28.5.1 OS=Docker Desktop Driver=overlayfs
+
+## 4. 서비스와 전체 실습 재검증
+
+$ make wp-check
+[service state]
+db          Up (healthy)
+wordpress   Up (healthy)   127.0.0.1:8088->80/tcp
+
+[HTTP]
+status=200 final_url=http://localhost:8088/
+
+[Compose DNS and database connection]
+db resolves to 172.23.0.2
+wordpress -> db query result: 1
+
+$ ./scripts/docker-lab.sh
+hello-world: success
+ubuntu foreground/daemon/exec: success
+custom image build: success
+localhost:8080/health: ok
+localhost:8081/health: ok
+bind mount: BEFORE -> AFTER
+named volume after container replacement: persistent workshop data
+
+$ make verify
+All automated checks passed.

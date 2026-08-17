@@ -10,6 +10,9 @@
   `Zero-error123` 인증, SSH 원격 주소, 실제 `main` push와 공개 경로 확인
 - [`logs/troubleshooting-port-conflict.log`](logs/troubleshooting-port-conflict.log):
   사용 중인 8080 포트 충돌 재현, 원인 확인, 8086 포트 우회
+- [`logs/troubleshooting-docker-engine.log`](logs/troubleshooting-docker-engine.log):
+  Docker Engine socket 무응답과 디스크 부족 기록 확인, Desktop 재시작 후
+  WordPress·MariaDB 및 전체 자동 검증 복구
 - [`logs/compose-bonus.log`](logs/compose-bonus.log): 환경 변수로 호스트 포트를
   주입하고 Compose `up`, `ps`, `logs`, `down`을 실행한 선택 과제
 - [`logs/wordpress-compose-lab.log`](logs/wordpress-compose-lab.log):

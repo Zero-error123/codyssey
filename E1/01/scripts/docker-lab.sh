@@ -98,7 +98,8 @@ done
 
 printf '\n## 1. Image download and hello-world\n'
 show docker pull hello-world
-show docker images hello-world
+show docker images hello-world \
+  --format 'repository={{.Repository}} tag={{.Tag}} id={{.ID}} size={{.Size}}'
 show docker run --name "${hello_name}" --label "${project_label}" hello-world
 show docker ps -a --filter "name=${hello_name}"
 show docker rm "${hello_name}"
@@ -122,7 +123,8 @@ show docker rm -f "${ubuntu_daemon_name}"
 printf '\n## 3. Custom image build and two port mappings\n'
 cd "${project_dir}"
 show docker build -t "${image_name}" .
-show docker images "${image_name}"
+show docker images "${image_name}" \
+  --format 'repository={{.Repository}} tag={{.Tag}} id={{.ID}} size={{.Size}}'
 
 show docker run -d --name "${web_name}" --label "${project_label}" -p 8080:80 "${image_name}"
 wait_for_health "${web_name}"
