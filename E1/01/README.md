@@ -12,10 +12,10 @@
 - SSH push 가이드: [GitHub SSH 보너스](docs/GITHUB-SSH.md)
 - 전체 원본 증거: [evidence/README.md](evidence/README.md)
 
-> 현재 CLI·Docker·Git 로컬 검증과 브라우저 주소창 캡처는 완료됐다. 제출
-> 전 남은 필수 작업은 **VS Code GitHub 로그인 캡처**와 **실제 GitHub
-> commit/push** 두 가지다. GitHub SSH는 필수가 아닌 보너스다. 아래
-> [제출 전 2분 마무리](#제출-전-2분-마무리)에 정확한 절차가 있다.
+> 현재 CLI·Docker·Git 검증, 브라우저 주소창 캡처, GitHub SSH 인증과 실제
+> push까지 완료됐다. 제출 전 남은 필수 작업은 **VS Code GitHub 로그인 및
+> 저장소 인식 캡처** 한 가지다. 아래 [제출 전 2분 마무리](#제출-전-2분-마무리)에
+> 정확한 절차가 있다.
 
 ## 1. 이 미션이 실제로 확인하려는 것
 
@@ -58,12 +58,12 @@ Git으로 기록 · GitHub로 공유
 | OS | macOS 26.2 (Build 25C56, arm64) |
 | Shell | zsh 5.9 |
 | Terminal | iTerm.app |
-| Docker CLI | 현재 29.7.1, 기본 실습 로그 작성 당시 29.6.2 |
+| Docker CLI | 현재 29.7.2, 기본 실습 로그 작성 당시 29.6.2 |
 | Docker Server | 28.5.1, Docker Desktop, `overlayfs` |
 | Docker Compose | v2.40.3-desktop.1 |
 | Git | 2.50.1 (Apple Git-155) |
 | 기본 브랜치 | `main` |
-| GitHub 저장소 | `PUBLIC`, 원격 `origin` 연결 및 읽기 확인 |
+| GitHub 저장소 | `PUBLIC`, SSH 원격 `origin`의 실제 push 및 공개 경로 확인 |
 | VS Code | 앱과 `code` 명령을 현재 컴퓨터에서 찾지 못함 — 제출 전 설치·로그인 필요 |
 
 서울캠퍼스처럼 `sudo` 사용이 제한된 환경에서는 Docker Desktop 대신
@@ -102,13 +102,13 @@ git version 2.50.1 (Apple Git-155)
 | ✅ | 컨테이너 삭제 전/후 Docker 볼륨 데이터 유지 | [Docker 로그 § 5](evidence/logs/docker-lab.log) |
 | ✅ | Git 사용자 설정·기본 브랜치·GitHub 공개 원격 연결 | [Git/GitHub 로그](evidence/logs/git-and-github.log) |
 | ⬜ | VS Code 설치·GitHub 로그인·저장소 연동 캡처 | 제출 전 직접 추가 |
-| ⬜ | 프로젝트 commit/push 후 GitHub의 `E1/01` 경로 공개 확인 | 현재 `E1/01` 전체가 untracked이므로 제출 전 필수 |
+| ✅ | 프로젝트 commit/push 후 GitHub의 `E1/01` 경로 공개 확인 | [SSH push 로그](evidence/logs/github-ssh-push.log) · [공개 경로](https://github.com/Zero-error123/codyssey/tree/main/E1/01) |
 | ✅ | 트러블슈팅 2건 이상 | [트러블슈팅](#11-트러블슈팅) |
 | ✅ | **[보너스]** Compose 단일 서비스 `up`, `ps`, `logs`, `down` | [Compose 보너스 로그](evidence/logs/compose-bonus.log) |
 | ✅ | **[보너스]** WordPress + MariaDB 멀티 컨테이너·내부 DNS·SQL 연결 | [멀티 컨테이너 로그](evidence/logs/wordpress-compose-lab.log) |
 | ✅ | **[보너스]** Compose 컨테이너 교체 후 MariaDB 데이터 유지 | [멀티 컨테이너 로그 § 3~5](evidence/logs/wordpress-compose-lab.log) |
 | ✅ | **[추가]** Makefile로 필수·Compose·검증 명령 관리 | [Makefile](Makefile) |
-| ⬜ | **[보너스]** GitHub SSH 인증·SSH 원격·SSH push | [직접 수행 가이드](docs/GITHUB-SSH.md) |
+| ✅ | **[보너스]** GitHub SSH 인증·SSH 원격·SSH push | [SSH push 로그](evidence/logs/github-ssh-push.log) · [재현 가이드](docs/GITHUB-SSH.md) |
 
 ## 4. 프로젝트 구조
 
@@ -781,24 +781,32 @@ gh ssh-key add ~/.ssh/id_ed25519_github_codyssey.pub \
   --title "mac-codyssey"
 ```
 
-다만 SSH 보너스의 완료 기준은 키 등록만이 아니다.
+SSH 보너스의 완료 기준은 키 등록만이 아니다.
 
-1. `ssh -T git@github.com` 인증 성공
-2. `origin`을 `git@github.com:Zero-error123/codyssey.git`로 변경
+1. `ssh -T git@github.com` 또는 SSH 호스트 별칭으로 인증 성공
+2. `origin`을 `git@github.com:Zero-error123/codyssey.git` 또는 별칭을 사용한
+   같은 저장소 주소로 변경
 3. `git remote -v`에서 SSH URL 확인
 4. 실제 `git push origin main` 성공
 
-현재 원격은 아직 HTTPS이고 외부 GitHub 계정에 키를 등록하거나 push하지
-않았다. 계정과 공개키를 본인이 확인한 후
-[GitHub SSH push 가이드](docs/GITHUB-SSH.md)를 따라 완료한다.
+이 컴퓨터는 여러 GitHub 계정을 사용하므로 `github-zero-error`라는
+`~/.ssh/config` 호스트 별칭과 전용 키를 사용했다. 공개키 인증 결과가
+`Zero-error123`임을 확인한 뒤 SSH 원격으로 실제 push했다.
 
-```bash
-make ssh-status
-make ssh-test
-make ssh-use
-git push origin main
+```console
+$ make ssh-test SSH_HOST=github-zero-error
+Hi Zero-error123! You've successfully authenticated, but GitHub does not provide shell access.
+
+$ git remote -v
+origin  git@github-zero-error:Zero-error123/codyssey.git (fetch)
+origin  git@github-zero-error:Zero-error123/codyssey.git (push)
+
+$ git push origin main
+To github-zero-error:Zero-error123/codyssey.git
+   32183b3..ce7e144  main -> main
 ```
 
+전체 실제 출력은 [SSH push 로그](evidence/logs/github-ssh-push.log)에 있다.
 SSH URL로 별도 clone하는 것은 좋은 추가 확인이지만 필수는 아니다.
 
 ## 15. 검증 방법과 증거 위치
@@ -896,18 +904,18 @@ evidence/screenshots/wordpress-localhost-8088.png
 
 ### 4. GitHub SSH 보너스
 
-[GitHub SSH 가이드](docs/GITHUB-SSH.md)에 따라 공개키 등록, 인증 테스트,
-SSH 원격 변경, 실제 push까지 수행한다. UI 대신 `gh ssh-key add`를 사용해
-터미널만으로 공개키를 등록해도 된다.
+[GitHub SSH 가이드](docs/GITHUB-SSH.md)에 따라 공개키 등록, `Zero-error123`
+계정 인증 확인, SSH 원격 변경, 실제 push까지 완료했다. 결과는
+[SSH push 로그](evidence/logs/github-ssh-push.log)에 기록했다.
 
 ### 5. 최종 검사와 push
 
 ```bash
 make verify
 git status
-git add .
+git add E1/01
 git diff --cached
-git commit -m "feat: complete developer workstation mission"
+git commit -m "docs(e1-01): add VS Code GitHub evidence"
 git push origin main
 ```
 

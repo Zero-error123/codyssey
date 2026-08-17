@@ -1,0 +1,27 @@
+# GitHub SSH 인증 및 실제 push 증거
+# 실행일: 2026-08-17
+# 개인키, passphrase, 토큰은 기록하지 않았다.
+
+$ ssh -T git@github-zero-error
+Hi Zero-error123! You've successfully authenticated, but GitHub does not provide shell access.
+
+$ git config --local user.name
+Zero-error123
+
+$ git config --local user.email
+78826455+Zero-error123@users.noreply.github.com
+
+$ git remote -v
+origin  git@github-zero-error:Zero-error123/codyssey.git (fetch)
+origin  git@github-zero-error:Zero-error123/codyssey.git (push)
+
+$ git push origin main
+To github-zero-error:Zero-error123/codyssey.git
+   32183b3..ce7e144  main -> main
+
+$ git ls-remote origin refs/heads/main
+ce7e144371d99da09908385ff047242ef081d6b6  refs/heads/main
+
+$ curl -L --output /dev/null --write-out '%{http_code}' \
+    https://github.com/Zero-error123/codyssey/tree/main/E1/01
+200

@@ -6,6 +6,8 @@
   컨테이너, 로그, 리소스, 포트, 바인드 마운트, 볼륨 검증
 - [`logs/git-and-github.log`](logs/git-and-github.log): Git 사용자 설정(이메일
   마스킹), 기본 브랜치, 원격 저장소 및 GitHub 인증 상태
+- [`logs/github-ssh-push.log`](logs/github-ssh-push.log): 전용 SSH 키의
+  `Zero-error123` 인증, SSH 원격 주소, 실제 `main` push와 공개 경로 확인
 - [`logs/troubleshooting-port-conflict.log`](logs/troubleshooting-port-conflict.log):
   사용 중인 8080 포트 충돌 재현, 원인 확인, 8086 포트 우회
 - [`logs/compose-bonus.log`](logs/compose-bonus.log): 환경 변수로 호스트 포트를
@@ -16,7 +18,7 @@
 - `screenshots/browser-localhost-8080.png`: 주소창의 `localhost:8080`과 웹
   응답 화면
 - `screenshots/vscode-github-connection.png`: VS Code의 GitHub 로그인 및
-  저장소 연동 화면
+  저장소 연동 화면 — **제출 전 추가할 유일한 미완료 증거**
 - `screenshots/wordpress-localhost-8088.png`: 주소창의 `localhost:8088`과
   WordPress 게시글 화면
 

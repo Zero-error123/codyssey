@@ -3,7 +3,8 @@ SHELL := /bin/bash
 WEB_COMPOSE := docker compose -f compose.yaml
 WP_ENV := .env.wordpress
 WP_COMPOSE := docker compose --env-file $(WP_ENV) -f compose.wordpress.yaml
-SSH_REMOTE ?= git@github.com:Zero-error123/codyssey.git
+SSH_HOST ?= github.com
+SSH_REMOTE ?= git@$(SSH_HOST):Zero-error123/codyssey.git
 
 .DEFAULT_GOAL := help
 
@@ -115,7 +116,7 @@ ssh-status: ## Show SSH agent fingerprints and the current Git remote
 	@git remote -v
 
 ssh-test: ## Test GitHub SSH authentication (GitHub success exits with code 1)
-	@output=$$(ssh -T git@github.com 2>&1); status=$$?; printf '%s\n' "$$output"; \
+	@output=$$(ssh -T git@$(SSH_HOST) 2>&1); status=$$?; printf '%s\n' "$$output"; \
 	  if [[ "$$output" == *'successfully authenticated'* ]]; then exit 0; fi; \
 	  exit $$status
 

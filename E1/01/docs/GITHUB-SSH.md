@@ -99,6 +99,13 @@ gh ssh-key list
 make ssh-test
 ```
 
+한 컴퓨터에서 여러 GitHub 계정을 사용해 `~/.ssh/config`에 전용 호스트
+별칭을 만들었다면 해당 별칭을 전달한다.
+
+```bash
+make ssh-test SSH_HOST=github-zero-error
+```
+
 또는 직접 실행한다.
 
 ```bash
@@ -126,6 +133,12 @@ GitHub가 일반 셸을 제공하지 않기 때문에 성공 메시지와 함께
 ```bash
 git remote -v
 make ssh-use
+```
+
+여러 계정용 호스트 별칭을 사용할 때는 다음과 같이 실행한다.
+
+```bash
+make ssh-use SSH_HOST=github-zero-error
 ```
 
 `make ssh-use`는 내부적으로 다음을 실행한다.
